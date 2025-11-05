@@ -10,6 +10,18 @@ import {
 } from './utils.js';
 
 let numWeeks = 0;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Helper functions for resolving DST weirdness/edge cases
+function dayIndexLocal(d) {
+  const t = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.floor(t / DAY_MS);
+}
+
+function weekIndexFrom(lastSun, dueDate) {
+  const diffDays = dayIndexLocal(dueDate) - dayIndexLocal(lastSun);
+  return Math.floor(diffDays / 7);
+}
 
 // fetch week at a glance
 function processAgenda() {
@@ -56,10 +68,14 @@ function processAgenda() {
                  *  }
                  */
                 const dueDate = new Date(cls.end);
-                if (dueDate.getTime() < lastSun.getTime() || dueDate.getTime() > nextSun.getTime()) { continue; }
-                
+                if (
+                  dueDate.getTime() < lastSun.getTime() || 
+                  dueDate.getTime() >= nextSun.getTime()
+                ) {
+                  continue;
+                }
                 const day = dueDate.getDay();
-                const week = Math.floor((dueDate.getTime() - lastSun.getTime()) / (7 * 24 * 60 * 60 * 1000));
+                const week = weekIndexFrom(lastSun, dueDate);
                 const name = cls.title.length > 15 ? cls.title.substring(0, 18) + "..." : cls.title;
                 const course = cls.calendarName.split(": ")[1].split(".")[0];
                 const color = cls.color;
